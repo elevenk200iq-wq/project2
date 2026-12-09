@@ -3,718 +3,1482 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เกม OX (Tic-Tac-Toe)</title>
-    <!-- โหลด Tailwind CSS สำหรับตกแต่ง UI -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- โหลดฟอนต์ภาษาไทย Prompt และ Kanit จาก Google Fonts -->
+    <title>PC Scan & Diagnostic - ตรวจสอบและวิเคราะห์ปัญหาคอมพิวเตอร์เบื้องต้น</title>
+    <!-- โหลดฟอนต์ภาษาไทยอ่านง่ายจาก Google Fonts (ไม่กระทบการทำงานหากไม่มีอินเทอร์เน็ต) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        /* ตั้งค่าฟอนต์หลักและพื้นหลัง */
+        /* =========================================
+           1. ตั้งค่าตัวแปรสีและพื้นฐาน (CSS Variables)
+           ========================================= */
+        :root {
+            --bg-main: #0b1120;
+            --bg-card: #131c31;
+            --bg-card-hover: #192540;
+            --bg-input: #0f172a;
+            --border-color: #233152;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #38bdf8;
+            --accent-indigo: #6366f1;
+            --status-ok: #10b981;
+            --status-warn: #f59e0b;
+            --status-danger: #ef4444;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
-            font-family: 'Prompt', sans-serif;
-            background: radial-gradient(circle at top left, #1e1b4b, #0f172a 60%, #020617);
+            font-family: 'Prompt', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-main);
+            background-image: 
+                radial-gradient(at 15% 10%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
+                radial-gradient(at 85% 90%, rgba(99, 102, 241, 0.08) 0px, transparent 50%);
+            color: var(--text-primary);
+            line-height: 1.6;
             min-height: 100vh;
-            color: #f8fafc;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
+            padding: 20px 16px 48px;
         }
 
-        .font-display {
-            font-family: 'Kanit', sans-serif;
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
         }
 
-        /* เอฟเฟกต์กระจกฝ้า (Glassmorphism) */
-        .glass-panel {
-            background: rgba(30, 41, 59, 0.65);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+        /* =========================================
+           2. ส่วนหัวเว็บไซต์และป้ายชื่อผู้จัดทำ (Header & Author Badge)
+           ========================================= */
+        header {
+            text-align: center;
+            margin-bottom: 28px;
+            padding-top: 8px;
         }
 
-        /* ช่องตารางเกม */
-        .cell {
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
+        .top-badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 14px;
         }
 
-        .cell:hover:not(.occupied):not(.game-over) {
-            background: rgba(51, 65, 85, 0.6);
+        .badge-top {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--accent-blue);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        /* ป้ายแสดงชื่อผู้จัดทำใน UI */
+        .author-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(56, 189, 248, 0.2));
+            color: #e0f2fe;
+            border: 1px solid rgba(129, 140, 248, 0.45);
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-blue);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent-blue);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.25); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        header h1 {
+            font-size: clamp(1.6rem, 4vw, 2.3rem);
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffffff 30%, #93c5fd 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 0.98rem;
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        /* =========================================
+           3. การ์ดและเลย์เอาต์หลัก (Cards & Grid)
+           ========================================= */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .icon-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        /* ตารางข้อมูลสเปกเครื่องเบื้องต้น */
+        .specs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .spec-item {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .spec-item:hover {
+            border-color: rgba(56, 189, 248, 0.4);
             transform: translateY(-2px);
-            border-color: rgba(255, 255, 255, 0.2);
-            box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.4);
         }
 
-        .cell:active:not(.occupied):not(.game-over) {
-            transform: scale(0.95);
+        .spec-label {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
-        /* แอนิเมชันการวาดเส้น SVG ของ X และ O */
-        .mark-svg {
-            width: 65%;
-            height: 65%;
-            overflow: visible;
+        .spec-value {
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            word-break: break-word;
         }
 
-        .x-line-1 {
-            stroke-dasharray: 100;
-            stroke-dashoffset: 100;
-            animation: drawStroke 0.28s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        /* =========================================
+           4. ปุ่มกดและแถบสแกน (Buttons & Scanner)
+           ========================================= */
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
         }
 
-        .x-line-2 {
-            stroke-dasharray: 100;
-            stroke-dashoffset: 100;
-            animation: drawStroke 0.28s cubic-bezier(0.25, 1, 0.5, 1) 0.12s forwards;
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 22px;
+            border-radius: var(--radius-md);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
         }
 
-        .o-circle {
-            stroke-dasharray: 260;
-            stroke-dashoffset: 260;
-            animation: drawStroke 0.38s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-            transform-origin: center;
-            transform: rotate(-90deg);
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
-        @keyframes drawStroke {
-            to {
-                stroke-dashoffset: 0;
+        .btn-primary {
+            background: linear-gradient(135deg, #0284c7, #4f46e5);
+            color: white;
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.25);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+        }
+
+        .btn-secondary {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--bg-card-hover);
+            border-color: var(--accent-blue);
+        }
+
+        /* พื้นที่แสดงผลการสแกน */
+        .scan-panel {
+            margin-top: 22px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            display: none;
+        }
+
+        .scan-panel.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .scan-top-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        /* กล่องแสดงผล WebGL 3D */
+        .webgl-box {
+            width: 150px;
+            height: 105px;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background: #050811;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        #webgl-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .fps-badge {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #38bdf8;
+            font-size: 0.72rem;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .progress-wrapper {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 12px;
+            background: #1e293b;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #6366f1);
+            border-radius: 999px;
+            transition: width 0.2s ease;
+        }
+
+        /* รายการผลสรุปการสแกนแต่ละส่วน */
+        .scan-results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .result-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .result-box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .status-pill {
+            font-size: 0.75rem;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        .status-ok {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .status-warn {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .status-wait {
+            background: rgba(148, 163, 184, 0.15);
+            color: #94a3b8;
+        }
+
+        .result-detail {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* =========================================
+           5. ส่วนช่วยวินิจฉัยอาการเสีย (Symptom Checker)
+           ========================================= */
+        .symptom-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .symptom-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .symptom-option:hover {
+            border-color: rgba(56, 189, 248, 0.45);
+            background: var(--bg-card-hover);
+        }
+
+        .symptom-option input[type="checkbox"] {
+            width: 19px;
+            height: 19px;
+            margin-top: 3px;
+            accent-color: var(--accent-blue);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .symptom-option.checked {
+            border-color: var(--accent-blue);
+            background: rgba(56, 189, 248, 0.08);
+        }
+
+        .symptom-text strong {
+            display: block;
+            font-size: 0.96rem;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .symptom-text span {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            display: block;
+        }
+
+        /* กล่องแสดงผลการวิเคราะห์สาเหตุ */
+        .diagnosis-output {
+            margin-top: 22px;
+            display: none;
+        }
+
+        .diagnosis-output.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .diagnosis-card {
+            background: var(--bg-input);
+            border-left: 4px solid var(--accent-blue);
+            border-top: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 18px;
+            margin-bottom: 14px;
+        }
+
+        .diagnosis-card.high-risk {
+            border-left-color: var(--status-danger);
+        }
+
+        .diagnosis-card.med-risk {
+            border-left-color: var(--status-warn);
+        }
+
+        .diag-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .diag-part {
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .diag-prob {
+            font-size: 0.78rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        .prob-high {
+            background: rgba(239, 68, 68, 0.18);
+            color: #f87171;
+        }
+
+        .prob-med {
+            background: rgba(245, 158, 11, 0.18);
+            color: #fbbf24;
+        }
+
+        .diag-reason {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .diag-steps {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.88rem;
+        }
+
+        .diag-steps strong {
+            color: var(--accent-blue);
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .diag-steps ul {
+            padding-left: 20px;
+            color: var(--text-primary);
+        }
+
+        .diag-steps li {
+            margin-bottom: 4px;
+        }
+
+        /* =========================================
+           6. กล่องหมายเหตุและส่วนท้าย (Disclaimer & Footer)
+           ========================================= */
+        .notice-box {
+            background: rgba(245, 158, 11, 0.08);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            border-radius: var(--radius-md);
+            padding: 16px 20px;
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            font-size: 0.88rem;
+            color: #fde68a;
+            margin-bottom: 24px;
+        }
+
+        .notice-icon {
+            font-size: 1.4rem;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .notice-box p {
+            color: #cbd5e1;
+            margin-top: 4px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 18px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .footer-author {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 6px 18px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+
+        /* =========================================
+           7. โหมดทดสอบหน้าจอเต็มจอ (Dead Pixel Overlay)
+           ========================================= */
+        #pixel-test-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s ease;
+        }
+
+        #pixel-test-overlay.active {
+            display: flex;
+        }
+
+        .pixel-hud {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            color: #f8fafc;
+            padding: 16px 24px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            pointer-events: auto;
+        }
+
+        .pixel-hud h3 {
+            font-size: 1.1rem;
+            margin-bottom: 4px;
+        }
+
+        .pixel-hud p {
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            margin-bottom: 12px;
+        }
+
+        .pixel-controls {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .color-dot-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        .color-dot-btn:hover {
+            transform: scale(1.15);
+        }
+
+        /* กล่องแจ้งเตือนแบบ Toast แทน alert() */
+        #toast-msg {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #1e293b;
+            color: #f8fafc;
+            border-left: 4px solid var(--status-warn);
+            padding: 14px 20px;
+            border-radius: var(--radius-sm);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            font-size: 0.9rem;
+            z-index: 1000;
+            transform: translateY(120%);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        #toast-msg.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @media (max-width: 600px) {
+            .card {
+                padding: 18px 16px;
             }
-        }
-
-        /* ไฮไลต์ช่องที่ชนะ */
-        .cell.win-x {
-            background: rgba(244, 63, 94, 0.22);
-            border-color: rgba(244, 63, 94, 0.6);
-            box-shadow: 0 0 25px rgba(244, 63, 94, 0.35);
-            animation: pulseCell 1.5s infinite alternate;
-        }
-
-        .cell.win-o {
-            background: rgba(56, 189, 248, 0.22);
-            border-color: rgba(56, 189, 248, 0.6);
-            box-shadow: 0 0 25px rgba(56, 189, 248, 0.35);
-            animation: pulseCell 1.5s infinite alternate;
-        }
-
-        @keyframes pulseCell {
-            from { transform: scale(1); }
-            to { transform: scale(1.03); }
-        }
-
-        /* เส้นขีดฆ่าผู้ชนะ (Winning Line Overlay) */
-        .win-line-stroke {
-            stroke-dasharray: 450;
-            stroke-dashoffset: 450;
-            animation: drawWinLine 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-            stroke-linecap: round;
-        }
-
-        @keyframes drawWinLine {
-            to {
-                stroke-dashoffset: 0;
+            .webgl-box {
+                width: 100%;
+                height: 120px;
             }
-        }
-
-        /* แอนิเมชันข้อความแจ้งเตือน */
-        .status-pop {
-            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        @keyframes popIn {
-            0% { transform: scale(0.9); opacity: 0.5; }
-            100% { transform: scale(1); opacity: 1; }
         }
     </style>
 </head>
-<body class="flex items-center justify-center p-4 sm:p-6">
+<body>
 
-    <!-- คอนเทนเนอร์หลัก -->
-    <main class="w-full max-w-md glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-5">
-        
-        <!-- ส่วนหัวเกม -->
-        <header class="text-center">
-            <div class="inline-flex items-center justify-center gap-2 mb-1">
-                <span class="text-2xl sm:text-3xl font-bold text-rose-400 font-display drop-shadow-[0_0_8px_rgba(244,63,94,0.5)]">O</span>
-                <span class="text-2xl sm:text-3xl font-bold text-sky-400 font-display drop-shadow-[0_0_8px_rgba(56,189,248,0.5)]">X</span>
-                <h1 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent font-display">
-                    เกม OX ออนไลน์
-                </h1>
+    <div class="container">
+        <!-- ส่วนหัวเว็บไซต์และป้ายชื่อผู้จัดทำ -->
+        <header>
+            <div class="top-badges">
+                <div class="badge-top">
+                    <span class="pulse-dot"></span>
+                    <span>ระบบสแกนและวินิจฉัยฮาร์ดแวร์เบื้องต้น</span>
+                </div>
+                <!-- แสดงข้อมูลผู้จัดทำใน UI ตามที่กำหนด -->
+                <div class="author-badge">
+                    <span>👨‍💻 จัดทำโดย: วิรัช เทคโนโลยีธุรกิจดิจิทัล 2/1 เลขที่ 18</span>
+                </div>
             </div>
-            <p class="text-xs sm:text-sm text-slate-400">เรียงสัญลักษณ์ให้ครบ 3 ช่องเพื่อคว้าชัยชนะ</p>
+            <h1>PC Hardware Diagnostic & Symptom Checker</h1>
+            <p>ตรวจสอบประสิทธิภาพการทำงานของเครื่องผ่านเบราว์เซอร์ ทดสอบหน้าจอ และวิเคราะห์สาเหตุอาการเสียเบื้องต้นได้ทันที</p>
         </header>
 
-        <!-- ตัวเลือกโหมดการเล่น และ ระดับความยาก -->
-        <section class="flex flex-col gap-2.5 bg-slate-900/60 p-3 rounded-2xl border border-white/5">
-            <!-- สวิตช์เลือกโหมด -->
-            <div class="grid grid-cols-2 gap-2">
-                <button id="btn-mode-ai" onclick="setGameMode('ai')" 
-                    class="py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-lg shadow-indigo-500/25">
-                    <span>🤖</span> เล่นกับ AI
+        <!-- ส่วนที่ 1: สแกนและทดสอบผ่านเบราว์เซอร์ (Browser Hardware Check) -->
+        <section class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="icon-box">🖥️</div>
+                    <div>1. ข้อมูลระบบและการสแกนผ่านเบราว์เซอร์</div>
+                </div>
+                <span style="font-size: 0.82rem; color: var(--text-secondary);">ตรวจจับอัตโนมัติจากอุปกรณ์ปัจจุบัน</span>
+            </div>
+
+            <!-- ตารางแสดงข้อมูลพื้นฐานของเครื่อง -->
+            <div class="specs-grid">
+                <div class="spec-item">
+                    <div class="spec-label">💻 ระบบปฏิบัติการ (OS)</div>
+                    <div class="spec-value" id="spec-os">กำลังตรวจสอบ...</div>
+                </div>
+                <div class="spec-item">
+                    <div class="spec-label">⚙️ แกนประมวลผล (CPU Cores)</div>
+                    <div class="spec-value" id="spec-cpu">กำลังตรวจสอบ...</div>
+                </div>
+                <div class="spec-item">
+                    <div class="spec-label">🧠 หน่วยความจำ (RAM โดยประมาณ)</div>
+                    <div class="spec-value" id="spec-ram">กำลังตรวจสอบ...</div>
+                </div>
+                <div class="spec-item">
+                    <div class="spec-label">📐 ความละเอียดหน้าจอ</div>
+                    <div class="spec-value" id="spec-screen">กำลังตรวจสอบ...</div>
+                </div>
+                <div class="spec-item" style="grid-column: 1 / -1;">
+                    <div class="spec-label">🎮 การ์ดจอ / ตัวเร่งกราฟิก (WebGL GPU)</div>
+                    <div class="spec-value" id="spec-gpu">กำลังตรวจสอบ...</div>
+                </div>
+            </div>
+
+            <!-- ปุ่มควบคุมการสแกนและทดสอบหน้าจอ -->
+            <div class="action-bar">
+                <button class="btn btn-primary" id="btn-start-scan" onclick="startHardwareScan()">
+                    <span>🔍</span> เริ่มสแกนเบื้องต้น
                 </button>
-                <button id="btn-mode-pvp" onclick="setGameMode('pvp')" 
-                    class="py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800">
-                    <span>👥</span> เล่น 2 คน
+                <button class="btn btn-secondary" onclick="openPixelTest()">
+                    <span>🎨</span> ทดสอบหน้าจอ (Dead Pixel Test)
                 </button>
             </div>
 
-            <!-- ตัวเลือกระดับความยาก AI (แสดงเฉพาะโหมด AI) -->
-            <div id="ai-difficulty-panel" class="flex items-center justify-between pt-2 border-t border-white/5 px-1">
-                <span class="text-xs text-slate-400">ระดับความฉลาด AI:</span>
-                <div class="flex gap-1.5 bg-slate-950/70 p-1 rounded-xl">
-                    <button id="btn-diff-easy" onclick="setDifficulty('easy')" 
-                        class="px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white">
-                        ง่าย
-                    </button>
-                    <button id="btn-diff-hard" onclick="setDifficulty('hard')" 
-                        class="px-3 py-1 rounded-lg text-xs font-medium transition-all bg-emerald-600 text-white shadow">
-                        ยาก
-                    </button>
+            <!-- แผงแสดงความคืบหน้าและผลการสแกน -->
+            <div class="scan-panel" id="scan-panel">
+                <div class="scan-top-row">
+                    <!-- กล่องแสดงภาพ 3D WebGL สำหรับทดสอบการ์ดจอ -->
+                    <div class="webgl-box">
+                        <canvas id="webgl-canvas" width="300" height="210"></canvas>
+                        <div class="fps-badge" id="fps-counter">FPS: --</div>
+                    </div>
+
+                    <!-- แถบ Progress Bar -->
+                    <div class="progress-wrapper">
+                        <div class="progress-info">
+                            <span id="scan-status-text" style="font-weight: 500; color: var(--accent-blue);">เตรียมพร้อมการทดสอบ...</span>
+                            <span id="scan-percent-text" style="font-weight: 600;">0%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="scan-progress-bar"></div>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">
+                            ระบบจะทดสอบการเรนเดอร์ 3D (WebGL), ความเร็วประมวลผล CPU และการจองหน่วยความจำประมาณ 4 วินาที
+                        </p>
+                    </div>
+                </div>
+
+                <!-- สรุปผลการทดสอบทั้ง 3 ด้าน -->
+                <div class="scan-results-grid">
+                    <div class="result-box">
+                        <div class="result-box-header">
+                            <span>🎮 กราฟิก 3D (GPU / WebGL)</span>
+                            <span class="status-pill status-wait" id="res-gpu-badge">รอผล</span>
+                        </div>
+                        <div class="result-detail" id="res-gpu-text">รอการทดสอบเฟรมเรตและการเรนเดอร์...</div>
+                    </div>
+
+                    <div class="result-box">
+                        <div class="result-box-header">
+                            <span>⚡ ประมวลผล (CPU)</span>
+                            <span class="status-pill status-wait" id="res-cpu-badge">รอผล</span>
+                        </div>
+                        <div class="result-detail" id="res-cpu-text">รอการทดสอบคำนวณทางคณิตศาสตร์...</div>
+                    </div>
+
+                    <div class="result-box">
+                        <div class="result-box-header">
+                            <span>💾 หน่วยความจำ (Memory)</span>
+                            <span class="status-pill status-wait" id="res-ram-badge">รอผล</span>
+                        </div>
+                        <div class="result-detail" id="res-ram-text">รอการทดสอบจัดสรรพื้นที่หน่วยความจำ...</div>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- ตารางนับคะแนน (Scoreboard) -->
-        <section class="grid grid-cols-3 gap-2.5 text-center">
-            <!-- คะแนน X -->
-            <div class="bg-rose-500/10 border border-rose-500/25 rounded-2xl p-2.5 flex flex-col items-center">
-                <span id="label-x" class="text-xs text-rose-300 font-medium truncate w-full">ผู้เล่น X (คุณ)</span>
-                <span id="score-x" class="text-xl sm:text-2xl font-bold text-rose-400 font-display mt-0.5">0</span>
+        <!-- ส่วนที่ 2: ช่วยวินิจฉัยอาการเสีย (Symptom Checker) -->
+        <section class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="icon-box">🩺</div>
+                    <div>2. ช่วยวินิจฉัยอาการเสีย (Symptom Checker)</div>
+                </div>
+                <span style="font-size: 0.82rem; color: var(--text-secondary);">เลือกได้มากกว่า 1 อาการ</span>
             </div>
-            <!-- คะแนน เสมอ -->
-            <div class="bg-slate-800/60 border border-white/10 rounded-2xl p-2.5 flex flex-col items-center">
-                <span class="text-xs text-slate-300 font-medium">เสมอ</span>
-                <span id="score-draw" class="text-xl sm:text-2xl font-bold text-slate-200 font-display mt-0.5">0</span>
+
+            <p style="font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 16px;">
+                ติ๊กเลือกอาการผิดปกติที่คุณพบในการใช้งาน เพื่อวิเคราะห์ชิ้นส่วนที่อาจมีปัญหาพร้อมวิธีตรวจเช็กเบื้องต้น:
+            </p>
+
+            <!-- รายการอาการให้เลือก -->
+            <div class="symptom-grid" id="symptom-list">
+                <label class="symptom-option">
+                    <input type="checkbox" value="bsod">
+                    <div class="symptom-text">
+                        <strong>จอฟ้า (BSOD) / เครื่องค้างบ่อย</strong>
+                        <span>ขึ้นหน้าจอสีฟ้ามีรหัส Error หรือเมาส์ค้างขยับไม่ได้ต้องกดรีสตาร์ท</span>
+                    </div>
+                </label>
+
+                <label class="symptom-option">
+                    <input type="checkbox" value="gpu">
+                    <div class="symptom-text">
+                        <strong>ภาพแตก / กระตุก / ไม่ขึ้นภาพ</strong>
+                        <span>หน้าจอเป็นเส้นสี เพี้ยน ภาพกระพริบ หรือเปิดติดแต่หน้าจอมืดสนิท</span>
+                    </div>
+                </label>
+
+                <label class="symptom-option">
+                    <input type="checkbox" value="shutdown">
+                    <div class="symptom-text">
+                        <strong>เครื่องดับเอง / ร้อนจัด</strong>
+                        <span>ใช้งานหนักหรือเล่นเกมแล้วเครื่องดับวูบไปเอง หรือตัวเครื่องร้อนมาก</span>
+                    </div>
+                </label>
+
+                <label class="symptom-option">
+                    <input type="checkbox" value="nopower">
+                    <div class="symptom-text">
+                        <strong>เปิดไม่ติด / มีเสียงร้อง Beep</strong>
+                        <span>กดปุ่มเปิดแล้วเงียบสนิท พัดลมไม่หมุน หรือมีเสียงติ๊ดๆ ยาว/สั้นผิดปกติ</span>
+                    </div>
+                </label>
+
+                <label class="symptom-option">
+                    <input type="checkbox" value="slow">
+                    <div class="symptom-text">
+                        <strong>ช้ามาก / เปิดไฟล์หรือโปรแกรมช้าผิดปกติ</strong>
+                        <span>บูตเข้า Windows นานมาก เปิดโฟลเดอร์ค้าง หรือ Disk วิ่ง 100% ตลอด</span>
+                    </div>
+                </label>
+
+                <label class="symptom-option">
+                    <input type="checkbox" value="fan">
+                    <div class="symptom-text">
+                        <strong>เสียงพัดลมดังผิดปกติ / มีเสียงแกรกๆ</strong>
+                        <span>พัดลมหมุนเสียงดังสนั่นตลอดเวลา หรือมีเสียงขูด/แกรกๆ จากในเคส</span>
+                    </div>
+                </label>
             </div>
-            <!-- คะแนน O -->
-            <div class="bg-sky-500/10 border border-sky-500/25 rounded-2xl p-2.5 flex flex-col items-center">
-                <span id="label-o" class="text-xs text-sky-300 font-medium truncate w-full">ผู้เล่น O (AI)</span>
-                <span id="score-o" class="text-xl sm:text-2xl font-bold text-sky-400 font-display mt-0.5">0</span>
+
+            <div class="action-bar">
+                <button class="btn btn-primary" onclick="analyzeSymptoms()">
+                    <span>🧠</span> วิเคราะห์สาเหตุ
+                </button>
+                <button class="btn btn-secondary" onclick="clearSymptoms()">
+                    <span>🔄</span> ล้างตัวเลือก
+                </button>
             </div>
+
+            <!-- พื้นที่แสดงผลการวิเคราะห์อาการ -->
+            <div class="diagnosis-output" id="diagnosis-output"></div>
         </section>
 
-        <!-- แถบแจ้งเตือนสถานะเกม -->
-        <div id="status-banner" class="py-2.5 px-4 rounded-2xl bg-slate-800/80 border border-white/10 text-center font-medium text-sm sm:text-base flex items-center justify-center gap-2 min-h-[46px]">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse"></span>
-            <span id="status-text" class="text-slate-100">ตาของผู้เล่น X</span>
-        </div>
-
-        <!-- กระดานเกม 3x3 พร้อมเลเยอร์เส้นชนะ -->
-        <div class="relative w-full aspect-square max-w-[340px] mx-auto">
-            <!-- ตาราง 9 ช่อง -->
-            <div id="board" class="grid grid-cols-3 grid-rows-3 gap-2.5 sm:gap-3 w-full h-full">
-                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="0" aria-label="ช่องที่ 1"></button>
-                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="1" aria-label="ช่องที่ 2"></button>
-                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="2" aria-label="ช่องที่ 3"></button>
-                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="3" aria-label="ช่องที่ 4"></button>
-                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="4" aria-label="ช่องที่ 5"></button>
-                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="5" aria-label="ช่องที่ 6"></button>
-                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="6" aria-label="ช่องที่ 7"></button>
-                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="7" aria-label="ช่องที่ 8"></button>
-                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="8" aria-label="ช่องที่ 9"></button>
+        <!-- ส่วนที่ 3: กล่องหมายเหตุข้อจำกัดทางเทคนิค -->
+        <aside class="notice-box">
+            <div class="notice-icon">⚠️</div>
+            <div>
+                <strong>หมายเหตุสำคัญเกี่ยวกับการตรวจสอบผ่านเว็บเบราว์เซอร์:</strong>
+                <p>
+                    เนื่องด้วยระบบความปลอดภัย (Sandbox) ของเว็บเบราว์เซอร์ เว็บไซต์จึงไม่สามารถอ่านค่าอุณหภูมิ แรงดันไฟ หรือสแกนหา Bad Sector ของฮาร์ดแวร์ระดับลึกได้โดยตรง หากผลวิเคราะห์พบความเสี่ยงหรือต้องการตรวจสอบอย่างละเอียด แนะนำให้ใช้โปรแกรมเฉพาะทางร่วมด้วย เช่น <strong>HWMonitor</strong> (เช็กความร้อน), <strong>CrystalDiskInfo</strong> (เช็กสุขภาพ SSD/HDD) และ <strong>MemTest86</strong> (เช็ก RAM)
+                </p>
             </div>
+        </aside>
 
-            <!-- SVG Overlay สำหรับวาดเส้นชนะพาดผ่าน 3 ช่อง -->
-            <svg id="win-line-svg" viewBox="0 0 300 300" class="absolute inset-0 w-full h-full pointer-events-none hidden">
-                <defs>
-                    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                        <feGaussianBlur stdDeviation="4" result="blur" />
-                        <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                    </filter>
-                </defs>
-                <line id="win-line" x1="0" y1="0" x2="0" y2="0" stroke-width="10" filter="url(#glow)" />
-            </svg>
-        </div>
-
-        <!-- ปุ่มควบคุมด้านล่าง -->
-        <footer class="grid grid-cols-2 gap-3 pt-1">
-            <button onclick="resetRound()" 
-                class="py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 active:scale-95 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-                เริ่มรอบใหม่
-            </button>
-
-            <button onclick="resetAllScores()" 
-                class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 hover:text-white border border-white/10 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-                รีเซ็ตคะแนน
-            </button>
+        <!-- ส่วนท้ายเว็บไซต์ระบุผู้จัดทำ -->
+        <footer>
+            <div>ระบบตรวจสอบและวิเคราะห์ปัญหาเบื้องต้นของคอมพิวเตอร์ (PC Hardware Diagnostic)</div>
+            <div class="footer-author">พัฒนาโดย: วิรัช เทคโนโลยีธุรกิจดิจิทัล 2/1 เลขที่ 18</div>
         </footer>
+    </div>
 
-    </main>
+    <!-- =========================================
+         หน้าต่างทดสอบหน้าจอเต็มจอ (Dead Pixel Test Overlay)
+         ========================================= -->
+    <div id="pixel-test-overlay" onclick="nextPixelColor(event)">
+        <div class="pixel-hud" id="pixel-hud" onclick="event.stopPropagation()">
+            <h3 id="pixel-color-name">สีแดง (Red)</h3>
+            <p>คลิกพื้นที่ว่างบนหน้าจอเพื่อเปลี่ยนสีถัดไป • สังเกตจุดพิกเซลที่สีไม่ตรงกับพื้นหลัง</p>
+            <div class="pixel-controls">
+                <button class="color-dot-btn" style="background: #ef4444;" title="สีแดง" onclick="setPixelColor(0)"></button>
+                <button class="color-dot-btn" style="background: #22c55e;" title="สีเขียว" onclick="setPixelColor(1)"></button>
+                <button class="color-dot-btn" style="background: #3b82f6;" title="สีน้ำเงิน" onclick="setPixelColor(2)"></button>
+                <button class="color-dot-btn" style="background: #ffffff;" title="สีขาว" onclick="setPixelColor(3)"></button>
+                <button class="color-dot-btn" style="background: #000000;" title="สีดำ" onclick="setPixelColor(4)"></button>
+                <button class="btn btn-secondary" style="padding: 4px 12px; font-size: 0.8rem;" onclick="togglePixelHud()">ซ่อนแถบนี้</button>
+                <button class="btn btn-primary" style="padding: 4px 12px; font-size: 0.8rem;" onclick="closePixelTest()">ออกจากทดสอบ (ESC)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- กล่องแจ้งเตือนขนาดเล็ก (Toast) -->
+    <div id="toast-msg">ข้อความแจ้งเตือน</div>
 
     <script>
-        /**
-         * ตัวแปรสถานะหลักของเกม (Game State)
-         */
-        let boardState = Array(9).fill(''); // เก็บค่าในแต่ละช่อง: '', 'X', หรือ 'O'
-        let currentPlayer = 'X';            // ผู้เล่นปัจจุบัน ('X' เริ่มก่อนเสมอ)
-        let isGameActive = true;            // สถานะว่าเกมกำลังดำเนินอยู่หรือไม่
-        let isAiThinking = false;           // ป้องกันการกดซ้อนระหว่าง AI กำลังคิด
-        let gameMode = 'ai';                // 'ai' (เล่นกับ AI) หรือ 'pvp' (เล่น 2 คน)
-        let aiDifficulty = 'hard';          // 'easy' (ง่าย) หรือ 'hard' (ยาก - Minimax)
-        let aiTimeoutId = null;             // เก็บ Timer ของ AI เพื่อเคลียร์เมื่อกดรีเซ็ต
+        /* =========================================================
+           ส่วนที่ 1: ตรวจจับข้อมูลพื้นฐานของเครื่องและเบราว์เซอร์อัตโนมัติ
+           ========================================================= */
+        function detectSystemSpecs() {
+            // 1. ตรวจสอบระบบปฏิบัติการ (OS)
+            const ua = navigator.userAgent;
+            let osName = "ไม่ทราบระบบปฏิบัติการ";
+            if (ua.indexOf("Win") !== -1) osName = "Windows";
+            else if (ua.indexOf("Mac") !== -1) osName = "macOS";
+            else if (ua.indexOf("Linux") !== -1) osName = "Linux";
+            else if (ua.indexOf("Android") !== -1) osName = "Android";
+            else if (ua.indexOf("like Mac") !== -1) osName = "iOS";
 
-        // ตัวแปรเก็บคะแนน
-        let scores = {
-            X: 0,
-            O: 0,
-            Draw: 0
+            if (ua.indexOf("Windows NT 10.0") !== -1) osName = "Windows 10 / 11";
+            else if (ua.indexOf("Windows NT 6.3") !== -1) osName = "Windows 8.1";
+            else if (ua.indexOf("Windows NT 6.1") !== -1) osName = "Windows 7";
+
+            document.getElementById("spec-os").textContent = osName;
+
+            // 2. จำนวน CPU Cores (Logical Processors)
+            const cores = navigator.hardwareConcurrency;
+            document.getElementById("spec-cpu").textContent = cores ? `${cores} Cores (Logical)` : "ไม่ระบุ (เบราว์เซอร์จำกัดสิทธิ์)";
+
+            // 3. หน่วยความจำเบราว์เซอร์ / RAM โดยประมาณ
+            const ram = navigator.deviceMemory;
+            document.getElementById("spec-ram").textContent = ram ? `ประมาณ ${ram} GB ขึ้นไป` : "ไม่ระบุ (รองรับบน Chrome/Edge)";
+
+            // 4. ความละเอียดหน้าจอ
+            const width = window.screen.width;
+            const height = window.screen.height;
+            const dpr = window.devicePixelRatio || 1;
+            document.getElementById("spec-screen").textContent = `${width} x ${height} px (Scale ${dpr}x)`;
+
+            // 5. ชื่อการ์ดจอ (GPU) ผ่าน WebGL Debug Info
+            let gpuName = "ไม่รองรับ WebGL";
+            try {
+                const canvas = document.createElement("canvas");
+                const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+                if (gl) {
+                    const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+                    if (debugInfo) {
+                        gpuName = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+                    } else {
+                        gpuName = gl.getParameter(gl.RENDERER);
+                    }
+                }
+            } catch (e) {
+                gpuName = "ไม่สามารถเข้าถึงข้อมูล GPU ได้";
+            }
+            document.getElementById("spec-gpu").textContent = gpuName;
+        }
+
+        /* =========================================================
+           ส่วนที่ 2: ระบบสแกนและทดสอบประสิทธิภาพเบื้องต้น (WebGL, CPU, RAM)
+           ========================================================= */
+        let isScanning = false;
+        let webglAnimId = null;
+
+        // ฟังก์ชันวาดรูปทรง 3D หมุนด้วย WebGL เพื่อทดสอบการ์ดจอและวัด FPS
+        function runWebGLTest(canvas, onFpsUpdate) {
+            const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+            if (!gl) return null;
+
+            // Vertex Shader: หมุนวัตถุตามแกน X และ Y
+            const vsSource = `
+                attribute vec3 aPos;
+                attribute vec3 aColor;
+                uniform float uAngle;
+                varying vec3 vColor;
+                void main() {
+                    float c = cos(uAngle);
+                    float s = sin(uAngle);
+                    // หมุนแกน Y และ X
+                    vec3 pos = vec3(
+                        aPos.x * c - aPos.z * s,
+                        aPos.y,
+                        aPos.x * s + aPos.z * c
+                    );
+                    float c2 = cos(uAngle * 0.7);
+                    float s2 = sin(uAngle * 0.7);
+                    vec3 finalPos = vec3(
+                        pos.x,
+                        pos.y * c2 - pos.z * s2,
+                        pos.y * s2 + pos.z * c2
+                    );
+                    gl_Position = vec4(finalPos * 0.65, 1.0);
+                    vColor = aColor;
+                }
+            `;
+
+            // Fragment Shader: ระบายสีไล่เฉด
+            const fsSource = `
+                precision mediump float;
+                varying vec3 vColor;
+                void main() {
+                    gl_FragColor = vec4(vColor, 1.0);
+                }
+            `;
+
+            function compileShader(type, source) {
+                const shader = gl.createShader(type);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader);
+                return shader;
+            }
+
+            const program = gl.createProgram();
+            gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vsSource));
+            gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fsSource));
+            gl.linkProgram(program);
+            gl.useProgram(program);
+
+            // ข้อมูลจุดยอดรูปทรงพีระมิด 3D (Octahedron) และสี
+            const vertices = new Float32Array([
+                // x, y, z, r, g, b
+                 0.0,  0.9,  0.0,   0.22, 0.74, 0.97,
+                -0.8,  0.0,  0.8,   0.39, 0.40, 0.95,
+                 0.8,  0.0,  0.8,   0.06, 0.72, 0.50,
+
+                 0.0,  0.9,  0.0,   0.22, 0.74, 0.97,
+                 0.8,  0.0,  0.8,   0.06, 0.72, 0.50,
+                 0.8,  0.0, -0.8,   0.96, 0.62, 0.04,
+
+                 0.0,  0.9,  0.0,   0.22, 0.74, 0.97,
+                 0.8,  0.0, -0.8,   0.96, 0.62, 0.04,
+                -0.8,  0.0, -0.8,   0.93, 0.27, 0.27,
+
+                 0.0,  0.9,  0.0,   0.22, 0.74, 0.97,
+                -0.8,  0.0, -0.8,   0.93, 0.27, 0.27,
+                -0.8,  0.0,  0.8,   0.39, 0.40, 0.95,
+
+                 0.0, -0.9,  0.0,   0.55, 0.36, 0.96,
+                 0.8,  0.0,  0.8,   0.06, 0.72, 0.50,
+                -0.8,  0.0,  0.8,   0.39, 0.40, 0.95,
+
+                 0.0, -0.9,  0.0,   0.55, 0.36, 0.96,
+                 0.8,  0.0, -0.8,   0.96, 0.62, 0.04,
+                 0.8,  0.0,  0.8,   0.06, 0.72, 0.50,
+
+                 0.0, -0.9,  0.0,   0.55, 0.36, 0.96,
+                -0.8,  0.0, -0.8,   0.93, 0.27, 0.27,
+                 0.8,  0.0, -0.8,   0.96, 0.62, 0.04,
+
+                 0.0, -0.9,  0.0,   0.55, 0.36, 0.96,
+                -0.8,  0.0,  0.8,   0.39, 0.40, 0.95,
+                -0.8,  0.0, -0.8,   0.93, 0.27, 0.27
+            ]);
+
+            const buffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+
+            const aPos = gl.getAttribLocation(program, "aPos");
+            const aColor = gl.getAttribLocation(program, "aColor");
+            const uAngle = gl.getUniformLocation(program, "uAngle");
+
+            gl.enableVertexAttribArray(aPos);
+            gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 24, 0);
+            gl.enableVertexAttribArray(aColor);
+            gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 24, 12);
+
+            gl.enable(gl.DEPTH_TEST);
+
+            let angle = 0;
+            let frameCount = 0;
+            let lastFpsTime = performance.now();
+            const fpsSamples = [];
+
+            function render(now) {
+                angle += 0.04;
+                frameCount++;
+
+                // คำนวณ FPS ทุกๆ 0.4 วินาที
+                if (now - lastFpsTime >= 400) {
+                    const currentFps = Math.round((frameCount * 1000) / (now - lastFpsTime));
+                    fpsSamples.push(currentFps);
+                    onFpsUpdate(currentFps);
+                    frameCount = 0;
+                    lastFpsTime = now;
+                }
+
+                gl.clearColor(0.03, 0.05, 0.1, 1.0);
+                gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+                gl.uniform1f(uAngle, angle);
+                gl.drawArrays(gl.TRIANGLES, 0, 24);
+
+                webglAnimId = requestAnimationFrame(render);
+            }
+
+            webglAnimId = requestAnimationFrame(render);
+            return fpsSamples;
+        }
+
+        // ทดสอบความเร็วการคำนวณของ CPU (หาจำนวนเฉพาะ)
+        function runCpuBenchmark() {
+            const start = performance.now();
+            let primeCount = 0;
+            const limit = 120000;
+            for (let i = 2; i <= limit; i++) {
+                let isPrime = true;
+                const sqrt = Math.sqrt(i);
+                for (let j = 2; j <= sqrt; j++) {
+                    if (i % j === 0) {
+                        isPrime = false;
+                        break;
+                    }
+                }
+                if (isPrime) primeCount++;
+            }
+            const duration = Math.round(performance.now() - start);
+            return { duration, primeCount };
+        }
+
+        // ทดสอบการจัดสรรและเขียนอ่านหน่วยความจำเบราว์เซอร์ (Memory Allocation)
+        function runMemoryTest() {
+            try {
+                const start = performance.now();
+                // จองพื้นที่ Float64Array ขนาดประมาณ 32MB และทดสอบเขียน-อ่านค่า
+                const size = 4 * 1024 * 1024;
+                const buffer = new Float64Array(size);
+                for (let i = 0; i < size; i += 64) {
+                    buffer[i] = i * 1.5;
+                }
+                const checkValid = buffer[0] === 0 && buffer[64] === 96;
+                const duration = Math.round(performance.now() - start);
+                return { ok: checkValid, duration };
+            } catch (err) {
+                return { ok: false, duration: 0 };
+            }
+        }
+
+        // ฟังก์ชันหลักเมื่อกดปุ่ม "เริ่มสแกนเบื้องต้น"
+        function startHardwareScan() {
+            if (isScanning) return;
+            isScanning = true;
+
+            const btn = document.getElementById("btn-start-scan");
+            const panel = document.getElementById("scan-panel");
+            const progressBar = document.getElementById("scan-progress-bar");
+            const statusText = document.getElementById("scan-status-text");
+            const percentText = document.getElementById("scan-percent-text");
+            const fpsCounter = document.getElementById("fps-counter");
+
+            btn.disabled = true;
+            btn.innerHTML = `<span>⏳</span> กำลังสแกนระบบ...`;
+            panel.classList.add("active");
+
+            // รีเซ็ตสถานะผลลัพธ์ก่อนเริ่ม
+            ["gpu", "cpu", "ram"].forEach(type => {
+                const badge = document.getElementById(`res-${type}-badge`);
+                badge.className = "status-pill status-wait";
+                badge.textContent = "กำลังตรวจ...";
+            });
+
+            // เริ่มเรนเดอร์ WebGL 3D
+            const canvas = document.getElementById("webgl-canvas");
+            const fpsSamples = runWebGLTest(canvas, (fps) => {
+                fpsCounter.textContent = `FPS: ${fps}`;
+            });
+
+            let progress = 0;
+            let cpuResult = null;
+            let ramResult = null;
+
+            const interval = setInterval(() => {
+                progress += 5;
+                progressBar.style.width = `${progress}%`;
+                percentText.textContent = `${progress}%`;
+
+                if (progress === 15) {
+                    statusText.textContent = "กำลังทดสอบการเรนเดอร์กราฟิก 3D (WebGL)...";
+                } else if (progress === 45) {
+                    statusText.textContent = "กำลังทดสอบความเร็วประมวลผล CPU...";
+                    setTimeout(() => { cpuResult = runCpuBenchmark(); }, 20);
+                } else if (progress === 75) {
+                    statusText.textContent = "กำลังทดสอบการจัดสรรหน่วยความจำ (RAM)...";
+                    setTimeout(() => { ramResult = runMemoryTest(); }, 20);
+                } else if (progress >= 100) {
+                    clearInterval(interval);
+                    if (webglAnimId) cancelAnimationFrame(webglAnimId);
+
+                    statusText.textContent = "✅ การสแกนเบื้องต้นเสร็จสมบูรณ์";
+                    btn.disabled = false;
+                    btn.innerHTML = `<span>🔄</span> สแกนอีกครั้ง`;
+                    isScanning = false;
+
+                    // สรุปผล GPU
+                    const gpuBadge = document.getElementById("res-gpu-badge");
+                    const gpuText = document.getElementById("res-gpu-text");
+                    if (!fpsSamples) {
+                        gpuBadge.className = "status-pill status-warn";
+                        gpuBadge.textContent = "ควรตรวจสอบเพิ่ม";
+                        gpuText.textContent = "ไม่พบการเร่งความเร็ว 3D (WebGL) อาจยังไม่ได้ลงไดรเวอร์การ์ดจอ";
+                    } else {
+                        const avgFps = fpsSamples.length > 0
+                            ? Math.round(fpsSamples.reduce((a, b) => a + b, 0) / fpsSamples.length)
+                            : 60;
+                        if (avgFps >= 30) {
+                            gpuBadge.className = "status-pill status-ok";
+                            gpuBadge.textContent = "ปกติ";
+                            gpuText.textContent = `เรนเดอร์ 3D ลื่นไหล เฉลี่ย ${avgFps} FPS ไม่พบอาการค้าง`;
+                        } else {
+                            gpuBadge.className = "status-pill status-warn";
+                            gpuBadge.textContent = "ควรตรวจสอบเพิ่ม";
+                            gpuText.textContent = `เฟรมเรตค่อนข้างต่ำ (${avgFps} FPS) ควรเช็กไดรเวอร์หรือความร้อนการ์ดจอ`;
+                        }
+                    }
+
+                    // สรุปผล CPU
+                    const cpuBadge = document.getElementById("res-cpu-badge");
+                    const cpuText = document.getElementById("res-cpu-text");
+                    const cpuTime = cpuResult ? cpuResult.duration : 100;
+                    if (cpuTime < 800) {
+                        cpuBadge.className = "status-pill status-ok";
+                        cpuBadge.textContent = "ปกติ";
+                        cpuText.textContent = `ตอบสนองรวดเร็ว (ใช้เวลาคำนวณ ${cpuTime} ms)`;
+                    } else {
+                        cpuBadge.className = "status-pill status-warn";
+                        cpuBadge.textContent = "ควรตรวจสอบเพิ่ม";
+                        cpuText.textContent = `ประมวลผลช้ากว่าปกติ (${cpuTime} ms) อาจมีโปรแกรมทำงานหนักเบื้องหลังหรือ CPU ร้อน`;
+                    }
+
+                    // สรุปผล RAM
+                    const ramBadge = document.getElementById("res-ram-badge");
+                    const ramText = document.getElementById("res-ram-text");
+                    if (ramResult && ramResult.ok) {
+                        ramBadge.className = "status-pill status-ok";
+                        ramBadge.textContent = "ปกติ";
+                        ramText.textContent = `จัดสรรและอ่านเขียนหน่วยความจำผ่านปกติ (${ramResult.duration} ms)`;
+                    } else {
+                        ramBadge.className = "status-pill status-warn";
+                        ramBadge.textContent = "ควรตรวจสอบเพิ่ม";
+                        ramText.textContent = `หน่วยความจำเหลือน้อยหรือถูกจำกัด ควรปิดแท็บที่ไม่จำเป็น`;
+                    }
+                }
+            }, 160);
+        }
+
+        /* =========================================================
+           ส่วนที่ 3: โหมดทดสอบหน้าจอเต็มจอ (Dead Pixel Test)
+           ========================================================= */
+        const pixelColors = [
+            { name: "สีแดง (Red)", hex: "#ef4444" },
+            { name: "สีเขียว (Green)", hex: "#22c55e" },
+            { name: "สีน้ำเงิน (Blue)", hex: "#3b82f6" },
+            { name: "สีขาว (White)", hex: "#ffffff" },
+            { name: "สีดำ (Black)", hex: "#000000" }
+        ];
+        let currentPixelIndex = 0;
+
+        function openPixelTest() {
+            const overlay = document.getElementById("pixel-test-overlay");
+            const hud = document.getElementById("pixel-hud");
+            hud.style.display = "block";
+            overlay.classList.add("active");
+            setPixelColor(0);
+
+            // พยายามเปิดโหมดเต็มจอ (Fullscreen API)
+            if (overlay.requestFullscreen) {
+                overlay.requestFullscreen().catch(() => {});
+            } else if (overlay.webkitRequestFullscreen) {
+                overlay.webkitRequestFullscreen();
+            }
+        }
+
+        function setPixelColor(index) {
+            currentPixelIndex = index;
+            const overlay = document.getElementById("pixel-test-overlay");
+            const colorObj = pixelColors[index];
+            overlay.style.backgroundColor = colorObj.hex;
+            document.getElementById("pixel-color-name").textContent = `${colorObj.name} (${index + 1}/${pixelColors.length})`;
+        }
+
+        function nextPixelColor() {
+            const nextIdx = (currentPixelIndex + 1) % pixelColors.length;
+            setPixelColor(nextIdx);
+        }
+
+        function togglePixelHud() {
+            const hud = document.getElementById("pixel-hud");
+            hud.style.display = "none";
+            showToast("คลิกหน้าจอเพื่อเปลี่ยนสี หรือกดปุ่ม ESC เพื่อออกจากโหมดทดสอบ");
+        }
+
+        function closePixelTest() {
+            const overlay = document.getElementById("pixel-test-overlay");
+            overlay.classList.remove("active");
+            if (document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        // กด ESC เพื่อออกจากโหมดทดสอบหน้าจอ
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                closePixelTest();
+            }
+        });
+
+        /* =========================================================
+           ส่วนที่ 4: ระบบช่วยวินิจฉัยอาการเสีย (Symptom Checker)
+           ========================================================= */
+        // ฐานข้อมูลความเชื่อมโยงระหว่างอาการกับชิ้นส่วนฮาร์ดแวร์
+        const diagnosisDatabase = {
+            bsod: {
+                part: "RAM (หน่วยความจำ) หรือ ระบบปฏิบัติการ / ไดรเวอร์",
+                risk: "high",
+                riskLabel: "ความน่าจะเป็นสูง",
+                reason: "อาการจอฟ้า (BSOD) หรือค้างกะทันหัน มักเกิดจากข้อมูลใน RAM ผิดพลาด หน้าสัมผัสสกปรก หรือไฟล์ระบบ Windows/ไดรเวอร์ขัดแย้งกัน",
+                steps: [
+                    "ปิดเครื่อง ถอดปลั๊ก แล้วถอดแถว RAM ออกมาใช้ยางลบดินสอขัดเบาๆ ที่หน้าสัมผัสสีทอง แล้วใส่กลับให้แน่น",
+                    "หากใส่ RAM 2 ตัว ให้ลองถอดออกทีละตัวเพื่อหาตัวที่เสีย",
+                    "จดรหัส Stop Code ด้านล่างจอฟ้า (เช่น MEMORY_MANAGEMENT) เพื่อค้นหาสาเหตุเฉพาะเจาะจง"
+                ]
+            },
+            gpu: {
+                part: "การ์ดจอ (GPU) หรือ สายสัญญาณจอภาพ",
+                risk: "high",
+                riskLabel: "ความน่าจะเป็นสูง",
+                reason: "ภาพแตก เป็นเส้นสี หรือเปิดเครื่องติดแต่ภาพไม่ขึ้น มักเกิดจากชิปการ์ดจอมีปัญหา ความร้อนสะสม หรือสาย HDMI/DisplayPort หลวม",
+                steps: [
+                    "ตรวจสอบและขยับสาย HDMI / DisplayPort ทั้งฝั่งจอและฝั่งหลังเคสให้แน่น หรือลองเปลี่ยนสายเส้นใหม่",
+                    "ถอดการ์ดจอออกมาทำความสะอาดฝุ่นและขัดหน้าสัมผัส Slot PCIe",
+                    "อัปเดตหรือติดตั้งไดรเวอร์การ์ดจอ (NVIDIA / AMD / Intel) ใหม่แบบ Clean Install"
+                ]
+            },
+            shutdown: {
+                part: "Power Supply (PSU) หรือ ระบบระบายความร้อน (CPU/GPU Overheat)",
+                risk: "high",
+                riskLabel: "ความน่าจะเป็นสูง",
+                reason: "เมื่อเครื่องทำงานหนักแล้วดับวูบทันที มักเกิดจากระบบตัดไฟอัตโนมัติเพราะความร้อนสูงเกินขีดจำกัด หรือ PSU จ่ายไฟไม่พอ/เสื่อมสภาพ",
+                steps: [
+                    "ใช้โปรแกรมเช็กอุณหภูมิ (เช่น HWMonitor) หาก CPU/GPU ร้อนเกิน 90-95°C ให้เป่าฝุ่นและทาซิลิโคนระบายความร้อนใหม่",
+                    "ตรวจสอบพัดลมระบายความร้อนและพัดลม PSU ว่ายังหมุนปกติหรือไม่",
+                    "หากอุณหภูมิปกติแต่ยังดับวูบ มีโอกาสสูงที่ Power Supply เสื่อมควรนำไปทดสอบเปลี่ยนลูกใหม่"
+                ]
+            },
+            nopower: {
+                part: "Power Supply (PSU), เมนบอร์ด หรือ การเสียบอุปกรณ์หลวม",
+                risk: "high",
+                riskLabel: "ความน่าจะเป็นสูง",
+                reason: "กดเปิดไม่ติดเลยมักเกี่ยวกับระบบจ่ายไฟ ส่วนเสียงร้อง Beep เป็นรหัสแจ้งเตือนจากเมนบอร์ดว่าหา RAM หรือการ์ดจอไม่พบ",
+                steps: [
+                    "เช็กปลั๊กไฟ สวิตช์ด้านหลัง Power Supply (ต้องอยู่ที่ขีด I) และสายไฟหน้าเคส",
+                    "หากมีเสียงร้อง Beep ให้ถอด RAM และการ์ดจอออกมาทำความสะอาดแล้วเสียบใหม่ให้ลงล็อก",
+                    "ลองถอดถ่านไบออส (ถ่านกระดุมบนเมนบอร์ด) ออกประมาณ 1 นาทีแล้วใส่กลับเพื่อรีเซ็ตค่า"
+                ]
+            },
+            slow: {
+                part: "อุปกรณ์เก็บข้อมูล (SSD / HDD) ใกล้เต็มหรือเสื่อมสภาพ",
+                risk: "med",
+                riskLabel: "ความน่าจะเป็นปานกลาง-สูง",
+                reason: "เครื่องอืด ค้างเป็นช่วงๆ และเปิดไฟล์ช้ามาก มักเกิดจากฮาร์ดดิสก์แบบจานหมุน (HDD) มี Bad Sector หรือ SSD ใกล้เต็ม/เสื่อมอายุ",
+                steps: [
+                    "เปิด Task Manager (Ctrl + Shift + Esc) ดูที่แท็บ Performance ว่า Disk วิ่ง 100% ตลอดเวลาหรือไม่",
+                    "เช็กพื้นที่ไดรฟ์ C: ไม่ควรปล่อยให้เต็มจนขึ้นแถบสีแดง (ควรเหลือพื้นที่ว่างอย่างน้อย 15-20%)",
+                    "ใช้โปรแกรม CrystalDiskInfo ตรวจสอบสถานะสุขภาพ (Health Status) ของ SSD/HDD"
+                ]
+            },
+            fan: {
+                part: "พัดลมระบายความร้อน (เคส / CPU / การ์ดจอ)",
+                risk: "med",
+                riskLabel: "ความน่าจะเป็นปานกลาง",
+                reason: "ฝุ่นเกาะหนาจนพัดลมเสียสมดุล แกนพัดลมเสื่อม หรือมีสายไฟภายในเคสหย่อนลงไปโดนใบพัด",
+                steps: [
+                    "เปิดฝาข้างเคสเพื่อฟังตำแหน่งเสียง และตรวจดูว่ามีสายไฟไปขวางใบพัดลมหรือไม่",
+                    "ใช้แปรงขนนุ่มหรือลมเป่าทำความสะอาดฝุ่นตามซี่พัดลมและซิงก์ระบายความร้อน",
+                    "หากแกนพัดลมฝืดหรือมีเสียงแกรกๆ ตลอดเวลา แนะนำให้เปลี่ยนพัดลมตัวใหม่เพื่อป้องกันความร้อนสะสม"
+                ]
+            }
         };
 
-        // รูปแบบการชนะทั้งหมด 8 แบบ พร้อมพิกัดจุดเริ่มต้น-สิ้นสุดสำหรับวาดเส้น SVG (บน viewBox 300x300)
-        const WIN_CONDITIONS = [
-            { combo: [0, 1, 2], line: { x1: 25, y1: 50, x2: 275, y2: 50 } },   // แนวนอนบน
-            { combo: [3, 4, 5], line: { x1: 25, y1: 150, x2: 275, y2: 150 } }, // แนวนอนกลาง
-            { combo: [6, 7, 8], line: { x1: 25, y1: 250, x2: 275, y2: 250 } }, // แนวนอนล่าง
-            { combo: [0, 3, 6], line: { x1: 50, y1: 25, x2: 50, y2: 275 } },   // แนวตั้งซ้าย
-            { combo: [1, 4, 7], line: { x1: 150, y1: 25, x2: 150, y2: 275 } }, // แนวตั้งกลาง
-            { combo: [2, 5, 8], line: { x1: 250, y1: 25, x2: 250, y2: 275 } }, // แนวตั้งขวา
-            { combo: [0, 4, 8], line: { x1: 30, y1: 30, x2: 270, y2: 270 } },   // ทแยงซ้ายบนไปขวาล่าง
-            { combo: [2, 4, 6], line: { x1: 270, y1: 30, x2: 30, y2: 270 } }    // ทแยงขวาบนไปซ้ายล่าง
-        ];
-
-        // อ้างอิง Element จาก DOM
-        const cells = document.querySelectorAll('.cell');
-        const statusBanner = document.getElementById('status-banner');
-        const winLineSvg = document.getElementById('win-line-svg');
-        const winLine = document.getElementById('win-line');
-
-        /**
-         * โค้ด SVG สำหรับเครื่องหมาย X และ O พร้อมแอนิเมชันวาดเส้น
-         */
-        const SVG_X = `
-            <svg class="mark-svg" viewBox="0 0 100 100">
-                <line class="x-line-1" x1="20" y1="20" x2="80" y2="80" stroke="#fb7185" stroke-width="12" stroke-linecap="round" />
-                <line class="x-line-2" x1="80" y1="20" x2="20" y2="80" stroke="#fb7185" stroke-width="12" stroke-linecap="round" />
-            </svg>
-        `;
-
-        const SVG_O = `
-            <svg class="mark-svg" viewBox="0 0 100 100">
-                <circle class="o-circle" cx="50" cy="50" r="34" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linecap="round" />
-            </svg>
-        `;
-
-        /**
-         * เริ่มต้นผูก Event Listener ให้กับช่องตารางทั้งหมด
-         */
-        function initGame() {
-            cells.forEach(cell => {
-                cell.addEventListener('click', () => {
-                    const index = parseInt(cell.getAttribute('data-index'));
-                    handleCellClick(index);
-                });
-            });
-            updateLabels();
-            updateStatusUI();
-        }
-
-        /**
-         * จัดการเมื่อผู้เล่นคลิกเลือกช่อง
-         */
-        function handleCellClick(index) {
-            // ตรวจสอบเงื่อนไข: เกมต้องยังไม่จบ, ช่องต้องว่าง, และ AI ต้องไม่กำลังคิดอยู่
-            if (!isGameActive || boardState[index] !== '' || isAiThinking) {
-                return;
-            }
-
-            // ลงหมากของผู้เล่นปัจจุบัน
-            placeMark(index, currentPlayer);
-
-            // ตรวจสอบผลแพ้ชนะหรือเสมอ
-            if (checkGameResult()) {
-                return;
-            }
-
-            // สลับเทิร์นผู้เล่น
-            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
-            updateStatusUI();
-
-            // หากเป็นโหมด AI และถึงตาของ O (AI)
-            if (gameMode === 'ai' && currentPlayer === 'O' && isGameActive) {
-                triggerAiMove();
-            }
-        }
-
-        /**
-         * วางสัญลักษณ์ลงบนกระดานและแสดงผลแอนิเมชัน
-         */
-        function placeMark(index, player) {
-            boardState[index] = player;
-            const targetCell = cells[index];
-            targetCell.innerHTML = player === 'X' ? SVG_X : SVG_O;
-            targetCell.classList.add('occupied');
-        }
-
-        /**
-         * สั่งให้ AI ประมวลผลและเดินหมาก
-         */
-        function triggerAiMove() {
-            isAiThinking = true;
-            updateStatusUI('ai-thinking');
-
-            // หน่วงเวลาเล็กน้อย 400ms ให้ดูเป็นธรรมชาติเหมือน AI กำลังคิด
-            aiTimeoutId = setTimeout(() => {
-                if (!isGameActive) return;
-
-                let chosenIndex;
-                if (aiDifficulty === 'easy') {
-                    chosenIndex = getEasyAiMove();
+        // ไฮไลต์กรอบตัวเลือกเมื่อผู้ใช้ติ๊กเลือกอาการ
+        document.querySelectorAll('#symptom-list input[type="checkbox"]').forEach(cb => {
+            cb.addEventListener('change', function() {
+                if (this.checked) {
+                    this.closest('.symptom-option').classList.add('checked');
                 } else {
-                    chosenIndex = getBestAiMove();
-                }
-
-                if (chosenIndex !== -1) {
-                    placeMark(chosenIndex, 'O');
-                }
-
-                isAiThinking = false;
-
-                if (!checkGameResult()) {
-                    currentPlayer = 'X';
-                    updateStatusUI();
-                }
-            }, 420);
-        }
-
-        /**
-         * AI ระดับง่าย: สุ่มเลือกช่องว่าง (แต่มีโอกาส 30% ที่จะกันหรือชนะถ้าเห็นจังหวะชัดๆ)
-         */
-        function getEasyAiMove() {
-            const emptyIndices = boardState
-                .map((val, idx) => (val === '' ? idx : null))
-                .filter(val => val !== null);
-
-            if (emptyIndices.length === 0) return -1;
-            const randomIdx = Math.floor(Math.random() * emptyIndices.length);
-            return emptyIndices[randomIdx];
-        }
-
-        /**
-         * AI ระดับยาก: ใช้อัลกอริทึม Minimax เพื่อหาจุดเดินที่ดีที่สุด (ไร้พ่าย)
-         */
-        function getBestAiMove() {
-            // หากเป็นตาแรกของ AI และช่องกลางว่าง ให้เลือกช่องกลางทันทีเพื่อความรวดเร็ว
-            if (boardState.filter(v => v !== '').length === 1 && boardState[4] === '') {
-                return 4;
-            }
-
-            let bestScore = -Infinity;
-            let move = -1;
-
-            for (let i = 0; i < 9; i++) {
-                if (boardState[i] === '') {
-                    boardState[i] = 'O';
-                    let score = minimax(boardState, 0, false);
-                    boardState[i] = '';
-                    if (score > bestScore) {
-                        bestScore = score;
-                        move = i;
-                    }
-                }
-            }
-            return move;
-        }
-
-        /**
-         * ฟังก์ชัน Minimax คำนวณคะแนนความน่าจะเป็นล่วงหน้า
-         */
-        function minimax(board, depth, isMaximizing) {
-            const result = evaluateBoard(board);
-            if (result !== null) {
-                if (result === 'O') return 10 - depth;
-                if (result === 'X') return depth - 10;
-                return 0; // เสมอ
-            }
-
-            if (isMaximizing) {
-                let bestScore = -Infinity;
-                for (let i = 0; i < 9; i++) {
-                    if (board[i] === '') {
-                        board[i] = 'O';
-                        let score = minimax(board, depth + 1, false);
-                        board[i] = '';
-                        bestScore = Math.max(score, bestScore);
-                    }
-                }
-                return bestScore;
-            } else {
-                let bestScore = Infinity;
-                for (let i = 0; i < 9; i++) {
-                    if (board[i] === '') {
-                        board[i] = 'X';
-                        let score = minimax(board, depth + 1, true);
-                        board[i] = '';
-                        bestScore = Math.min(score, bestScore);
-                    }
-                }
-                return bestScore;
-            }
-        }
-
-        /**
-         * ประเมินผลกระดานจำลองสำหรับ Minimax
-         */
-        function evaluateBoard(board) {
-            for (let condition of WIN_CONDITIONS) {
-                const [a, b, c] = condition.combo;
-                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
-                    return board[a];
-                }
-            }
-            if (!board.includes('')) {
-                return 'Draw';
-            }
-            return null;
-        }
-
-        /**
-         * ตรวจสอบผลการแข่งขันจริงบนกระดาน (ชนะ / เสมอ)
-         * @returns {boolean} true หากเกมจบแล้ว
-         */
-        function checkGameResult() {
-            let winningCondition = null;
-
-            for (let condition of WIN_CONDITIONS) {
-                const [a, b, c] = condition.combo;
-                if (boardState[a] !== '' && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
-                    winningCondition = condition;
-                    break;
-                }
-            }
-
-            // กรณีมีผู้ชนะ
-            if (winningCondition) {
-                isGameActive = false;
-                const winner = boardState[winningCondition.combo[0]];
-                
-                // อัปเดตคะแนน
-                scores[winner]++;
-                updateScoreboardUI();
-
-                // ไฮไลต์ช่องที่ชนะและวาดเส้นชนะ
-                highlightWinningCells(winningCondition, winner);
-                
-                // แจ้งเตือนสถานะผู้ชนะ
-                updateStatusUI('win', winner);
-                return true;
-            }
-
-            // กรณีเสมอกัน (เต็มทุกช่องและไม่มีใครชนะ)
-            if (!boardState.includes('')) {
-                isGameActive = false;
-                scores.Draw++;
-                updateScoreboardUI();
-                cells.forEach(cell => cell.classList.add('game-over'));
-                updateStatusUI('draw');
-                return true;
-            }
-
-            return false;
-        }
-
-        /**
-         * ไฮไลต์ 3 ช่องที่ชนะ และลากเส้น SVG พาดผ่าน
-         */
-        function highlightWinningCells(condition, winner) {
-            const winClass = winner === 'X' ? 'win-x' : 'win-o';
-            const lineColor = winner === 'X' ? '#fb7185' : '#38bdf8';
-
-            cells.forEach((cell, idx) => {
-                cell.classList.add('game-over');
-                if (condition.combo.includes(idx)) {
-                    cell.classList.add(winClass);
+                    this.closest('.symptom-option').classList.remove('checked');
                 }
             });
+        });
 
-            // ตั้งค่าพิกัดและสีของเส้นชนะ
-            winLine.setAttribute('x1', condition.line.x1);
-            winLine.setAttribute('y1', condition.line.y1);
-            winLine.setAttribute('x2', condition.line.x2);
-            winLine.setAttribute('y2', condition.line.y2);
-            winLine.setAttribute('stroke', lineColor);
-            
-            // รีสตาร์ทแอนิเมชันเส้นชนะ
-            winLine.classList.remove('win-line-stroke');
-            void winLine.offsetWidth; // Trigger reflow
-            winLine.classList.add('win-line-stroke');
-            winLineSvg.classList.remove('hidden');
-        }
+        // ฟังก์ชันวิเคราะห์สาเหตุจากอาการที่เลือก
+        function analyzeSymptoms() {
+            const checkedBoxes = Array.from(document.querySelectorAll('#symptom-list input[type="checkbox"]:checked'));
+            const outputContainer = document.getElementById("diagnosis-output");
 
-        /**
-         * อัปเดตข้อความแจ้งเตือนสถานะเกมภาษาไทย
-         */
-        function updateStatusUI(state = 'turn', winner = null) {
-            statusBanner.classList.remove('status-pop');
-            void statusBanner.offsetWidth;
-            statusBanner.classList.add('status-pop');
-
-            if (state === 'win') {
-                const colorClass = winner === 'X' ? 'text-rose-400' : 'text-sky-400';
-                let winMessage = '';
-                
-                if (gameMode === 'ai') {
-                    winMessage = winner === 'X' 
-                        ? '🎉 ยินดีด้วย! คุณ (X) ชนะ AI แล้ว!' 
-                        : '🤖 AI (O) เป็นฝ่ายชนะ ลองใหม่อีกครั้งนะ!';
-                } else {
-                    winMessage = `🏆 ผู้เล่น ${winner} เป็นฝ่ายชนะ!`;
-                }
-
-                statusBanner.innerHTML = `<span class="font-bold ${colorClass}">${winMessage}</span>`;
+            if (checkedBoxes.length === 0) {
+                showToast("กรุณาติ๊กเลือกอาการผิดปกติอย่างน้อย 1 ข้อก่อนวิเคราะห์ครับ");
                 return;
             }
 
-            if (state === 'draw') {
-                statusBanner.innerHTML = `<span class="font-bold text-amber-300">🤝 เสมอกัน! ไม่มีใครยอมใคร</span>`;
-                return;
-            }
+            let html = `<h3 style="font-size: 1.05rem; margin-bottom: 12px; color: var(--accent-blue);">📋 ผลการวิเคราะห์ชิ้นส่วนที่คาดว่ามีปัญหา (${checkedBoxes.length} รายการ):</h3>`;
 
-            if (state === 'ai-thinking') {
-                statusBanner.innerHTML = `
-                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping"></span>
-                    <span class="text-sky-300">AI (O) กำลังคิด...</span>
+            checkedBoxes.forEach(box => {
+                const data = diagnosisDatabase[box.value];
+                if (!data) return;
+
+                const riskClass = data.risk === "high" ? "high-risk" : "med-risk";
+                const pillClass = data.risk === "high" ? "prob-high" : "prob-med";
+                const stepsHtml = data.steps.map(step => `<li>${step}</li>`).join("");
+
+                html += `
+                    <div class="diagnosis-card ${riskClass}">
+                        <div class="diag-header">
+                            <span class="diag-part">🔧 ${data.part}</span>
+                            <span class="diag-prob ${pillClass}">${data.riskLabel}</span>
+                        </div>
+                        <p class="diag-reason">${data.reason}</p>
+                        <div class="diag-steps">
+                            <strong>วิธีตรวจเช็กและแก้ไขเบื้องต้น:</strong>
+                            <ul>${stepsHtml}</ul>
+                        </div>
+                    </div>
                 `;
-                return;
-            }
-
-            // สถานะตาเดินปกติ
-            if (currentPlayer === 'X') {
-                const label = gameMode === 'ai' ? 'ตาของคุณ (X)' : 'ตาของผู้เล่น X';
-                statusBanner.innerHTML = `
-                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse"></span>
-                    <span class="text-rose-200 font-semibold">${label}</span>
-                `;
-            } else {
-                const label = gameMode === 'ai' ? 'ตาของ AI (O)' : 'ตาของผู้เล่น O';
-                statusBanner.innerHTML = `
-                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
-                    <span class="text-sky-200 font-semibold">${label}</span>
-                `;
-            }
-        }
-
-        /**
-         * อัปเดตตัวเลขคะแนนบนหน้าจอ
-         */
-        function updateScoreboardUI() {
-            document.getElementById('score-x').textContent = scores.X;
-            document.getElementById('score-o').textContent = scores.O;
-            document.getElementById('score-draw').textContent = scores.Draw;
-        }
-
-        /**
-         * อัปเดตป้ายชื่อผู้เล่นตามโหมดเกม
-         */
-        function updateLabels() {
-            const labelX = document.getElementById('label-x');
-            const labelO = document.getElementById('label-o');
-            if (gameMode === 'ai') {
-                labelX.textContent = 'ผู้เล่น X (คุณ)';
-                labelO.textContent = `ผู้เล่น O (AI ${aiDifficulty === 'easy' ? 'ง่าย' : 'ยาก'})`;
-            } else {
-                labelX.textContent = 'ผู้เล่น X';
-                labelO.textContent = 'ผู้เล่น O';
-            }
-        }
-
-        /**
-         * เปลี่ยนโหมดการเล่น (AI / PvP)
-         */
-        function setGameMode(mode) {
-            if (gameMode === mode) return;
-            gameMode = mode;
-
-            const btnAi = document.getElementById('btn-mode-ai');
-            const btnPvp = document.getElementById('btn-mode-pvp');
-            const diffPanel = document.getElementById('ai-difficulty-panel');
-
-            if (mode === 'ai') {
-                btnAi.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-lg shadow-indigo-500/25';
-                btnPvp.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800';
-                diffPanel.classList.remove('hidden');
-            } else {
-                btnPvp.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-lg shadow-indigo-500/25';
-                btnAi.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800';
-                diffPanel.classList.add('hidden');
-            }
-
-            // รีเซ็ตคะแนนและเริ่มรอบใหม่เมื่อสลับโหมด
-            resetAllScores();
-        }
-
-        /**
-         * เปลี่ยนระดับความยากของ AI (ง่าย / ยาก)
-         */
-        function setDifficulty(level) {
-            if (aiDifficulty === level) return;
-            aiDifficulty = level;
-
-            const btnEasy = document.getElementById('btn-diff-easy');
-            const btnHard = document.getElementById('btn-diff-hard');
-
-            if (level === 'easy') {
-                btnEasy.className = 'px-3 py-1 rounded-lg text-xs font-medium transition-all bg-amber-500 text-slate-950 font-semibold shadow';
-                btnHard.className = 'px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white';
-            } else {
-                btnHard.className = 'px-3 py-1 rounded-lg text-xs font-medium transition-all bg-emerald-600 text-white font-semibold shadow';
-                btnEasy.className = 'px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white';
-            }
-
-            updateLabels();
-            resetRound();
-        }
-
-        /**
-         * เริ่มรอบใหม่ (ล้างกระดาน แต่คงคะแนนไว้)
-         */
-        function resetRound() {
-            if (aiTimeoutId) {
-                clearTimeout(aiTimeoutId);
-                aiTimeoutId = null;
-            }
-
-            boardState = Array(9).fill('');
-            currentPlayer = 'X';
-            isGameActive = true;
-            isAiThinking = false;
-
-            // ล้างสัญลักษณ์และคลาสไฮไลต์ออกจากทุกช่อง
-            cells.forEach(cell => {
-                cell.innerHTML = '';
-                cell.classList.remove('occupied', 'win-x', 'win-o', 'game-over');
             });
 
-            // ซ่อนเส้นชนะ
-            winLineSvg.classList.add('hidden');
-            winLine.classList.remove('win-line-stroke');
-
-            updateStatusUI();
+            outputContainer.innerHTML = html;
+            outputContainer.classList.add("active");
+            outputContainer.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
 
-        /**
-         * รีเซ็ตคะแนนทั้งหมดเป็น 0 และเริ่มกระดานใหม่
-         */
-        function resetAllScores() {
-            scores = { X: 0, O: 0, Draw: 0 };
-            updateScoreboardUI();
-            updateLabels();
-            resetRound();
+        // ล้างตัวเลือกอาการทั้งหมด
+        function clearSymptoms() {
+            document.querySelectorAll('#symptom-list input[type="checkbox"]').forEach(cb => {
+                cb.checked = false;
+                cb.closest('.symptom-option').classList.remove('checked');
+            });
+            const outputContainer = document.getElementById("diagnosis-output");
+            outputContainer.classList.remove("active");
+            outputContainer.innerHTML = "";
         }
 
-        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
-        window.onload = initGame;
+        /* =========================================================
+           ส่วนที่ 5: ระบบแจ้งเตือน Toast (แทน alert) และเริ่มต้นทำงาน
+           ========================================================= */
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById("toast-msg");
+            toast.textContent = message;
+            toast.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove("show");
+            }, 3200);
+        }
+
+        // เรียกตรวจจับสเปกเครื่องทันทีเมื่อโหลดหน้าเว็บเสร็จ
+        window.addEventListener("DOMContentLoaded", detectSystemSpecs);
     </script>
 </body>
 </html>
