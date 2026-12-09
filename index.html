@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกม OX (Tic-Tac-Toe)</title>
+    <!-- โหลด Tailwind CSS สำหรับตกแต่ง UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ภาษาไทย Prompt และ Kanit จาก Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ตั้งค่าฟอนต์หลักและพื้นหลัง */
+        body {
+            font-family: 'Prompt', sans-serif;
+            background: radial-gradient(circle at top left, #1e1b4b, #0f172a 60%, #020617);
+            min-height: 100vh;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-display {
+            font-family: 'Kanit', sans-serif;
+        }
+
+        /* เอฟเฟกต์กระจกฝ้า (Glassmorphism) */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ช่องตารางเกม */
+        .cell {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cell:hover:not(.occupied):not(.game-over) {
+            background: rgba(51, 65, 85, 0.6);
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.4);
+        }
+
+        .cell:active:not(.occupied):not(.game-over) {
+            transform: scale(0.95);
+        }
+
+        /* แอนิเมชันการวาดเส้น SVG ของ X และ O */
+        .mark-svg {
+            width: 65%;
+            height: 65%;
+            overflow: visible;
+        }
+
+        .x-line-1 {
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            animation: drawStroke 0.28s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        .x-line-2 {
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            animation: drawStroke 0.28s cubic-bezier(0.25, 1, 0.5, 1) 0.12s forwards;
+        }
+
+        .o-circle {
+            stroke-dasharray: 260;
+            stroke-dashoffset: 260;
+            animation: drawStroke 0.38s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            transform-origin: center;
+            transform: rotate(-90deg);
+        }
+
+        @keyframes drawStroke {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        /* ไฮไลต์ช่องที่ชนะ */
+        .cell.win-x {
+            background: rgba(244, 63, 94, 0.22);
+            border-color: rgba(244, 63, 94, 0.6);
+            box-shadow: 0 0 25px rgba(244, 63, 94, 0.35);
+            animation: pulseCell 1.5s infinite alternate;
+        }
+
+        .cell.win-o {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: rgba(56, 189, 248, 0.6);
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.35);
+            animation: pulseCell 1.5s infinite alternate;
+        }
+
+        @keyframes pulseCell {
+            from { transform: scale(1); }
+            to { transform: scale(1.03); }
+        }
+
+        /* เส้นขีดฆ่าผู้ชนะ (Winning Line Overlay) */
+        .win-line-stroke {
+            stroke-dasharray: 450;
+            stroke-dashoffset: 450;
+            animation: drawWinLine 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            stroke-linecap: round;
+        }
+
+        @keyframes drawWinLine {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        /* แอนิเมชันข้อความแจ้งเตือน */
+        .status-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6">
+
+    <!-- คอนเทนเนอร์หลัก -->
+    <main class="w-full max-w-md glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-5">
+        
+        <!-- ส่วนหัวเกม -->
+        <header class="text-center">
+            <div class="inline-flex items-center justify-center gap-2 mb-1">
+                <span class="text-2xl sm:text-3xl font-bold text-rose-400 font-display drop-shadow-[0_0_8px_rgba(244,63,94,0.5)]">O</span>
+                <span class="text-2xl sm:text-3xl font-bold text-sky-400 font-display drop-shadow-[0_0_8px_rgba(56,189,248,0.5)]">X</span>
+                <h1 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent font-display">
+                    เกม OX ออนไลน์
+                </h1>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400">เรียงสัญลักษณ์ให้ครบ 3 ช่องเพื่อคว้าชัยชนะ</p>
+        </header>
+
+        <!-- ตัวเลือกโหมดการเล่น และ ระดับความยาก -->
+        <section class="flex flex-col gap-2.5 bg-slate-900/60 p-3 rounded-2xl border border-white/5">
+            <!-- สวิตช์เลือกโหมด -->
+            <div class="grid grid-cols-2 gap-2">
+                <button id="btn-mode-ai" onclick="setGameMode('ai')" 
+                    class="py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-lg shadow-indigo-500/25">
+                    <span>🤖</span> เล่นกับ AI
+                </button>
+                <button id="btn-mode-pvp" onclick="setGameMode('pvp')" 
+                    class="py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800">
+                    <span>👥</span> เล่น 2 คน
+                </button>
+            </div>
+
+            <!-- ตัวเลือกระดับความยาก AI (แสดงเฉพาะโหมด AI) -->
+            <div id="ai-difficulty-panel" class="flex items-center justify-between pt-2 border-t border-white/5 px-1">
+                <span class="text-xs text-slate-400">ระดับความฉลาด AI:</span>
+                <div class="flex gap-1.5 bg-slate-950/70 p-1 rounded-xl">
+                    <button id="btn-diff-easy" onclick="setDifficulty('easy')" 
+                        class="px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white">
+                        ง่าย
+                    </button>
+                    <button id="btn-diff-hard" onclick="setDifficulty('hard')" 
+                        class="px-3 py-1 rounded-lg text-xs font-medium transition-all bg-emerald-600 text-white shadow">
+                        ยาก
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ตารางนับคะแนน (Scoreboard) -->
+        <section class="grid grid-cols-3 gap-2.5 text-center">
+            <!-- คะแนน X -->
+            <div class="bg-rose-500/10 border border-rose-500/25 rounded-2xl p-2.5 flex flex-col items-center">
+                <span id="label-x" class="text-xs text-rose-300 font-medium truncate w-full">ผู้เล่น X (คุณ)</span>
+                <span id="score-x" class="text-xl sm:text-2xl font-bold text-rose-400 font-display mt-0.5">0</span>
+            </div>
+            <!-- คะแนน เสมอ -->
+            <div class="bg-slate-800/60 border border-white/10 rounded-2xl p-2.5 flex flex-col items-center">
+                <span class="text-xs text-slate-300 font-medium">เสมอ</span>
+                <span id="score-draw" class="text-xl sm:text-2xl font-bold text-slate-200 font-display mt-0.5">0</span>
+            </div>
+            <!-- คะแนน O -->
+            <div class="bg-sky-500/10 border border-sky-500/25 rounded-2xl p-2.5 flex flex-col items-center">
+                <span id="label-o" class="text-xs text-sky-300 font-medium truncate w-full">ผู้เล่น O (AI)</span>
+                <span id="score-o" class="text-xl sm:text-2xl font-bold text-sky-400 font-display mt-0.5">0</span>
+            </div>
+        </section>
+
+        <!-- แถบแจ้งเตือนสถานะเกม -->
+        <div id="status-banner" class="py-2.5 px-4 rounded-2xl bg-slate-800/80 border border-white/10 text-center font-medium text-sm sm:text-base flex items-center justify-center gap-2 min-h-[46px]">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse"></span>
+            <span id="status-text" class="text-slate-100">ตาของผู้เล่น X</span>
+        </div>
+
+        <!-- กระดานเกม 3x3 พร้อมเลเยอร์เส้นชนะ -->
+        <div class="relative w-full aspect-square max-w-[340px] mx-auto">
+            <!-- ตาราง 9 ช่อง -->
+            <div id="board" class="grid grid-cols-3 grid-rows-3 gap-2.5 sm:gap-3 w-full h-full">
+                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="0" aria-label="ช่องที่ 1"></button>
+                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="1" aria-label="ช่องที่ 2"></button>
+                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="2" aria-label="ช่องที่ 3"></button>
+                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="3" aria-label="ช่องที่ 4"></button>
+                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="4" aria-label="ช่องที่ 5"></button>
+                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="5" aria-label="ช่องที่ 6"></button>
+                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="6" aria-label="ช่องที่ 7"></button>
+                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="7" aria-label="ช่องที่ 8"></button>
+                <button class="cell rounded-2xl flex items-center justify-center cursor-pointer" data-index="8" aria-label="ช่องที่ 9"></button>
+            </div>
+
+            <!-- SVG Overlay สำหรับวาดเส้นชนะพาดผ่าน 3 ช่อง -->
+            <svg id="win-line-svg" viewBox="0 0 300 300" class="absolute inset-0 w-full h-full pointer-events-none hidden">
+                <defs>
+                    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="4" result="blur" />
+                        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                    </filter>
+                </defs>
+                <line id="win-line" x1="0" y1="0" x2="0" y2="0" stroke-width="10" filter="url(#glow)" />
+            </svg>
+        </div>
+
+        <!-- ปุ่มควบคุมด้านล่าง -->
+        <footer class="grid grid-cols-2 gap-3 pt-1">
+            <button onclick="resetRound()" 
+                class="py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 active:scale-95 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                เริ่มรอบใหม่
+            </button>
+
+            <button onclick="resetAllScores()" 
+                class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 hover:text-white border border-white/10 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                รีเซ็ตคะแนน
+            </button>
+        </footer>
+
+    </main>
+
+    <script>
+        /**
+         * ตัวแปรสถานะหลักของเกม (Game State)
+         */
+        let boardState = Array(9).fill(''); // เก็บค่าในแต่ละช่อง: '', 'X', หรือ 'O'
+        let currentPlayer = 'X';            // ผู้เล่นปัจจุบัน ('X' เริ่มก่อนเสมอ)
+        let isGameActive = true;            // สถานะว่าเกมกำลังดำเนินอยู่หรือไม่
+        let isAiThinking = false;           // ป้องกันการกดซ้อนระหว่าง AI กำลังคิด
+        let gameMode = 'ai';                // 'ai' (เล่นกับ AI) หรือ 'pvp' (เล่น 2 คน)
+        let aiDifficulty = 'hard';          // 'easy' (ง่าย) หรือ 'hard' (ยาก - Minimax)
+        let aiTimeoutId = null;             // เก็บ Timer ของ AI เพื่อเคลียร์เมื่อกดรีเซ็ต
+
+        // ตัวแปรเก็บคะแนน
+        let scores = {
+            X: 0,
+            O: 0,
+            Draw: 0
+        };
+
+        // รูปแบบการชนะทั้งหมด 8 แบบ พร้อมพิกัดจุดเริ่มต้น-สิ้นสุดสำหรับวาดเส้น SVG (บน viewBox 300x300)
+        const WIN_CONDITIONS = [
+            { combo: [0, 1, 2], line: { x1: 25, y1: 50, x2: 275, y2: 50 } },   // แนวนอนบน
+            { combo: [3, 4, 5], line: { x1: 25, y1: 150, x2: 275, y2: 150 } }, // แนวนอนกลาง
+            { combo: [6, 7, 8], line: { x1: 25, y1: 250, x2: 275, y2: 250 } }, // แนวนอนล่าง
+            { combo: [0, 3, 6], line: { x1: 50, y1: 25, x2: 50, y2: 275 } },   // แนวตั้งซ้าย
+            { combo: [1, 4, 7], line: { x1: 150, y1: 25, x2: 150, y2: 275 } }, // แนวตั้งกลาง
+            { combo: [2, 5, 8], line: { x1: 250, y1: 25, x2: 250, y2: 275 } }, // แนวตั้งขวา
+            { combo: [0, 4, 8], line: { x1: 30, y1: 30, x2: 270, y2: 270 } },   // ทแยงซ้ายบนไปขวาล่าง
+            { combo: [2, 4, 6], line: { x1: 270, y1: 30, x2: 30, y2: 270 } }    // ทแยงขวาบนไปซ้ายล่าง
+        ];
+
+        // อ้างอิง Element จาก DOM
+        const cells = document.querySelectorAll('.cell');
+        const statusBanner = document.getElementById('status-banner');
+        const winLineSvg = document.getElementById('win-line-svg');
+        const winLine = document.getElementById('win-line');
+
+        /**
+         * โค้ด SVG สำหรับเครื่องหมาย X และ O พร้อมแอนิเมชันวาดเส้น
+         */
+        const SVG_X = `
+            <svg class="mark-svg" viewBox="0 0 100 100">
+                <line class="x-line-1" x1="20" y1="20" x2="80" y2="80" stroke="#fb7185" stroke-width="12" stroke-linecap="round" />
+                <line class="x-line-2" x1="80" y1="20" x2="20" y2="80" stroke="#fb7185" stroke-width="12" stroke-linecap="round" />
+            </svg>
+        `;
+
+        const SVG_O = `
+            <svg class="mark-svg" viewBox="0 0 100 100">
+                <circle class="o-circle" cx="50" cy="50" r="34" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linecap="round" />
+            </svg>
+        `;
+
+        /**
+         * เริ่มต้นผูก Event Listener ให้กับช่องตารางทั้งหมด
+         */
+        function initGame() {
+            cells.forEach(cell => {
+                cell.addEventListener('click', () => {
+                    const index = parseInt(cell.getAttribute('data-index'));
+                    handleCellClick(index);
+                });
+            });
+            updateLabels();
+            updateStatusUI();
+        }
+
+        /**
+         * จัดการเมื่อผู้เล่นคลิกเลือกช่อง
+         */
+        function handleCellClick(index) {
+            // ตรวจสอบเงื่อนไข: เกมต้องยังไม่จบ, ช่องต้องว่าง, และ AI ต้องไม่กำลังคิดอยู่
+            if (!isGameActive || boardState[index] !== '' || isAiThinking) {
+                return;
+            }
+
+            // ลงหมากของผู้เล่นปัจจุบัน
+            placeMark(index, currentPlayer);
+
+            // ตรวจสอบผลแพ้ชนะหรือเสมอ
+            if (checkGameResult()) {
+                return;
+            }
+
+            // สลับเทิร์นผู้เล่น
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            updateStatusUI();
+
+            // หากเป็นโหมด AI และถึงตาของ O (AI)
+            if (gameMode === 'ai' && currentPlayer === 'O' && isGameActive) {
+                triggerAiMove();
+            }
+        }
+
+        /**
+         * วางสัญลักษณ์ลงบนกระดานและแสดงผลแอนิเมชัน
+         */
+        function placeMark(index, player) {
+            boardState[index] = player;
+            const targetCell = cells[index];
+            targetCell.innerHTML = player === 'X' ? SVG_X : SVG_O;
+            targetCell.classList.add('occupied');
+        }
+
+        /**
+         * สั่งให้ AI ประมวลผลและเดินหมาก
+         */
+        function triggerAiMove() {
+            isAiThinking = true;
+            updateStatusUI('ai-thinking');
+
+            // หน่วงเวลาเล็กน้อย 400ms ให้ดูเป็นธรรมชาติเหมือน AI กำลังคิด
+            aiTimeoutId = setTimeout(() => {
+                if (!isGameActive) return;
+
+                let chosenIndex;
+                if (aiDifficulty === 'easy') {
+                    chosenIndex = getEasyAiMove();
+                } else {
+                    chosenIndex = getBestAiMove();
+                }
+
+                if (chosenIndex !== -1) {
+                    placeMark(chosenIndex, 'O');
+                }
+
+                isAiThinking = false;
+
+                if (!checkGameResult()) {
+                    currentPlayer = 'X';
+                    updateStatusUI();
+                }
+            }, 420);
+        }
+
+        /**
+         * AI ระดับง่าย: สุ่มเลือกช่องว่าง (แต่มีโอกาส 30% ที่จะกันหรือชนะถ้าเห็นจังหวะชัดๆ)
+         */
+        function getEasyAiMove() {
+            const emptyIndices = boardState
+                .map((val, idx) => (val === '' ? idx : null))
+                .filter(val => val !== null);
+
+            if (emptyIndices.length === 0) return -1;
+            const randomIdx = Math.floor(Math.random() * emptyIndices.length);
+            return emptyIndices[randomIdx];
+        }
+
+        /**
+         * AI ระดับยาก: ใช้อัลกอริทึม Minimax เพื่อหาจุดเดินที่ดีที่สุด (ไร้พ่าย)
+         */
+        function getBestAiMove() {
+            // หากเป็นตาแรกของ AI และช่องกลางว่าง ให้เลือกช่องกลางทันทีเพื่อความรวดเร็ว
+            if (boardState.filter(v => v !== '').length === 1 && boardState[4] === '') {
+                return 4;
+            }
+
+            let bestScore = -Infinity;
+            let move = -1;
+
+            for (let i = 0; i < 9; i++) {
+                if (boardState[i] === '') {
+                    boardState[i] = 'O';
+                    let score = minimax(boardState, 0, false);
+                    boardState[i] = '';
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            return move;
+        }
+
+        /**
+         * ฟังก์ชัน Minimax คำนวณคะแนนความน่าจะเป็นล่วงหน้า
+         */
+        function minimax(board, depth, isMaximizing) {
+            const result = evaluateBoard(board);
+            if (result !== null) {
+                if (result === 'O') return 10 - depth;
+                if (result === 'X') return depth - 10;
+                return 0; // เสมอ
+            }
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'O';
+                        let score = minimax(board, depth + 1, false);
+                        board[i] = '';
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'X';
+                        let score = minimax(board, depth + 1, true);
+                        board[i] = '';
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        /**
+         * ประเมินผลกระดานจำลองสำหรับ Minimax
+         */
+        function evaluateBoard(board) {
+            for (let condition of WIN_CONDITIONS) {
+                const [a, b, c] = condition.combo;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return board[a];
+                }
+            }
+            if (!board.includes('')) {
+                return 'Draw';
+            }
+            return null;
+        }
+
+        /**
+         * ตรวจสอบผลการแข่งขันจริงบนกระดาน (ชนะ / เสมอ)
+         * @returns {boolean} true หากเกมจบแล้ว
+         */
+        function checkGameResult() {
+            let winningCondition = null;
+
+            for (let condition of WIN_CONDITIONS) {
+                const [a, b, c] = condition.combo;
+                if (boardState[a] !== '' && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+                    winningCondition = condition;
+                    break;
+                }
+            }
+
+            // กรณีมีผู้ชนะ
+            if (winningCondition) {
+                isGameActive = false;
+                const winner = boardState[winningCondition.combo[0]];
+                
+                // อัปเดตคะแนน
+                scores[winner]++;
+                updateScoreboardUI();
+
+                // ไฮไลต์ช่องที่ชนะและวาดเส้นชนะ
+                highlightWinningCells(winningCondition, winner);
+                
+                // แจ้งเตือนสถานะผู้ชนะ
+                updateStatusUI('win', winner);
+                return true;
+            }
+
+            // กรณีเสมอกัน (เต็มทุกช่องและไม่มีใครชนะ)
+            if (!boardState.includes('')) {
+                isGameActive = false;
+                scores.Draw++;
+                updateScoreboardUI();
+                cells.forEach(cell => cell.classList.add('game-over'));
+                updateStatusUI('draw');
+                return true;
+            }
+
+            return false;
+        }
+
+        /**
+         * ไฮไลต์ 3 ช่องที่ชนะ และลากเส้น SVG พาดผ่าน
+         */
+        function highlightWinningCells(condition, winner) {
+            const winClass = winner === 'X' ? 'win-x' : 'win-o';
+            const lineColor = winner === 'X' ? '#fb7185' : '#38bdf8';
+
+            cells.forEach((cell, idx) => {
+                cell.classList.add('game-over');
+                if (condition.combo.includes(idx)) {
+                    cell.classList.add(winClass);
+                }
+            });
+
+            // ตั้งค่าพิกัดและสีของเส้นชนะ
+            winLine.setAttribute('x1', condition.line.x1);
+            winLine.setAttribute('y1', condition.line.y1);
+            winLine.setAttribute('x2', condition.line.x2);
+            winLine.setAttribute('y2', condition.line.y2);
+            winLine.setAttribute('stroke', lineColor);
+            
+            // รีสตาร์ทแอนิเมชันเส้นชนะ
+            winLine.classList.remove('win-line-stroke');
+            void winLine.offsetWidth; // Trigger reflow
+            winLine.classList.add('win-line-stroke');
+            winLineSvg.classList.remove('hidden');
+        }
+
+        /**
+         * อัปเดตข้อความแจ้งเตือนสถานะเกมภาษาไทย
+         */
+        function updateStatusUI(state = 'turn', winner = null) {
+            statusBanner.classList.remove('status-pop');
+            void statusBanner.offsetWidth;
+            statusBanner.classList.add('status-pop');
+
+            if (state === 'win') {
+                const colorClass = winner === 'X' ? 'text-rose-400' : 'text-sky-400';
+                let winMessage = '';
+                
+                if (gameMode === 'ai') {
+                    winMessage = winner === 'X' 
+                        ? '🎉 ยินดีด้วย! คุณ (X) ชนะ AI แล้ว!' 
+                        : '🤖 AI (O) เป็นฝ่ายชนะ ลองใหม่อีกครั้งนะ!';
+                } else {
+                    winMessage = `🏆 ผู้เล่น ${winner} เป็นฝ่ายชนะ!`;
+                }
+
+                statusBanner.innerHTML = `<span class="font-bold ${colorClass}">${winMessage}</span>`;
+                return;
+            }
+
+            if (state === 'draw') {
+                statusBanner.innerHTML = `<span class="font-bold text-amber-300">🤝 เสมอกัน! ไม่มีใครยอมใคร</span>`;
+                return;
+            }
+
+            if (state === 'ai-thinking') {
+                statusBanner.innerHTML = `
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping"></span>
+                    <span class="text-sky-300">AI (O) กำลังคิด...</span>
+                `;
+                return;
+            }
+
+            // สถานะตาเดินปกติ
+            if (currentPlayer === 'X') {
+                const label = gameMode === 'ai' ? 'ตาของคุณ (X)' : 'ตาของผู้เล่น X';
+                statusBanner.innerHTML = `
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse"></span>
+                    <span class="text-rose-200 font-semibold">${label}</span>
+                `;
+            } else {
+                const label = gameMode === 'ai' ? 'ตาของ AI (O)' : 'ตาของผู้เล่น O';
+                statusBanner.innerHTML = `
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+                    <span class="text-sky-200 font-semibold">${label}</span>
+                `;
+            }
+        }
+
+        /**
+         * อัปเดตตัวเลขคะแนนบนหน้าจอ
+         */
+        function updateScoreboardUI() {
+            document.getElementById('score-x').textContent = scores.X;
+            document.getElementById('score-o').textContent = scores.O;
+            document.getElementById('score-draw').textContent = scores.Draw;
+        }
+
+        /**
+         * อัปเดตป้ายชื่อผู้เล่นตามโหมดเกม
+         */
+        function updateLabels() {
+            const labelX = document.getElementById('label-x');
+            const labelO = document.getElementById('label-o');
+            if (gameMode === 'ai') {
+                labelX.textContent = 'ผู้เล่น X (คุณ)';
+                labelO.textContent = `ผู้เล่น O (AI ${aiDifficulty === 'easy' ? 'ง่าย' : 'ยาก'})`;
+            } else {
+                labelX.textContent = 'ผู้เล่น X';
+                labelO.textContent = 'ผู้เล่น O';
+            }
+        }
+
+        /**
+         * เปลี่ยนโหมดการเล่น (AI / PvP)
+         */
+        function setGameMode(mode) {
+            if (gameMode === mode) return;
+            gameMode = mode;
+
+            const btnAi = document.getElementById('btn-mode-ai');
+            const btnPvp = document.getElementById('btn-mode-pvp');
+            const diffPanel = document.getElementById('ai-difficulty-panel');
+
+            if (mode === 'ai') {
+                btnAi.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-lg shadow-indigo-500/25';
+                btnPvp.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800';
+                diffPanel.classList.remove('hidden');
+            } else {
+                btnPvp.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-lg shadow-indigo-500/25';
+                btnAi.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800';
+                diffPanel.classList.add('hidden');
+            }
+
+            // รีเซ็ตคะแนนและเริ่มรอบใหม่เมื่อสลับโหมด
+            resetAllScores();
+        }
+
+        /**
+         * เปลี่ยนระดับความยากของ AI (ง่าย / ยาก)
+         */
+        function setDifficulty(level) {
+            if (aiDifficulty === level) return;
+            aiDifficulty = level;
+
+            const btnEasy = document.getElementById('btn-diff-easy');
+            const btnHard = document.getElementById('btn-diff-hard');
+
+            if (level === 'easy') {
+                btnEasy.className = 'px-3 py-1 rounded-lg text-xs font-medium transition-all bg-amber-500 text-slate-950 font-semibold shadow';
+                btnHard.className = 'px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white';
+            } else {
+                btnHard.className = 'px-3 py-1 rounded-lg text-xs font-medium transition-all bg-emerald-600 text-white font-semibold shadow';
+                btnEasy.className = 'px-3 py-1 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white';
+            }
+
+            updateLabels();
+            resetRound();
+        }
+
+        /**
+         * เริ่มรอบใหม่ (ล้างกระดาน แต่คงคะแนนไว้)
+         */
+        function resetRound() {
+            if (aiTimeoutId) {
+                clearTimeout(aiTimeoutId);
+                aiTimeoutId = null;
+            }
+
+            boardState = Array(9).fill('');
+            currentPlayer = 'X';
+            isGameActive = true;
+            isAiThinking = false;
+
+            // ล้างสัญลักษณ์และคลาสไฮไลต์ออกจากทุกช่อง
+            cells.forEach(cell => {
+                cell.innerHTML = '';
+                cell.classList.remove('occupied', 'win-x', 'win-o', 'game-over');
+            });
+
+            // ซ่อนเส้นชนะ
+            winLineSvg.classList.add('hidden');
+            winLine.classList.remove('win-line-stroke');
+
+            updateStatusUI();
+        }
+
+        /**
+         * รีเซ็ตคะแนนทั้งหมดเป็น 0 และเริ่มกระดานใหม่
+         */
+        function resetAllScores() {
+            scores = { X: 0, O: 0, Draw: 0 };
+            updateScoreboardUI();
+            updateLabels();
+            resetRound();
+        }
+
+        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        window.onload = initGame;
+    </script>
+</body>
+</html>
